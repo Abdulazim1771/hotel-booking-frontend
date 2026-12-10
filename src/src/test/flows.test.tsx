@@ -1,8 +1,14 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { addDays, todayIso } from '../shared/lib/dates'
-import { db } from '../mocks/db'
+import { db, sessionFor } from '../mocks/db'
 import { renderApp } from './render'
+
+async function signIn(user: ReturnType<typeof renderApp>['user'], email: string, password: string) {
+  await user.type(await screen.findByLabelText('Email'), email)
+  await user.type(screen.getByLabelText('Password'), password)
+  await user.click(screen.getByRole('button', { name: 'Sign in' }))
+}
 
 const checkIn = addDays(todayIso(), 7)
 const checkOut = addDays(todayIso(), 9)
@@ -18,7 +24,7 @@ describe('guest booking journey', () => {
 
     await user.click(screen.getByRole('link', { name: /Select room.*Suite/ }))
     expect(await screen.findByText(/your room and dates are saved/i)).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /continue as demo guest/i }))
+    await signIn(user, 'guest@example.com', 'guest-password')
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Suite' })).toBeInTheDocument()
     expect(screen.getByText('$490')).toBeInTheDocument()
@@ -41,7 +47,7 @@ describe('guest booking journey', () => {
   })
 
   it('asks to confirm again when the price changes during checkout', async () => {
-    db.state.session = { name: 'Demo guest', role: 'guest' }
+    db.state.session = sessionFor('guest@example.com')
     const { user } = renderApp(`/book/review?room=deluxe&${search}`)
     expect(await screen.findByText('$330')).toBeInTheDocument()
 
@@ -55,13 +61,32 @@ describe('guest booking journey', () => {
   })
 
   it('returns the guest to room choices when the room sells out at checkout', async () => {
-    db.state.session = { name: 'Demo guest', role: 'guest' }
+    db.state.session = sessionFor('guest@example.com')
     const { user } = renderApp(`/book/review?room=suite&${search}`)
     await screen.findByText('$490')
     db.state.bookings.push({ ...db.state.bookings[0]!, reference: 'HB-2000', roomTypeId: 'suite', roomName: 'Suite' })
     await user.click(screen.getByRole('button', { name: /confirm booking/i }))
     expect(await screen.findByRole('heading', { name: 'That room is sold out' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /back to rooms/i })).toHaveAttribute('href', `/rooms?${search}`)
+  })
+
+  it('keeps the guest on sign-in after a wrong password', async () => {
+    const { user, router } = renderApp('/sign-in?next=/my-bookings')
+    await signIn(user, 'guest@example.com', 'wrong')
+    expect(await screen.findByRole('alert')).toHaveTextContent('The email or password is incorrect.')
+    expect(router.state.location.pathname).toBe('/sign-in')
+  })
+
+  it('explains when a booking can no longer be cancelled', async () => {
+    db.state.session = sessionFor('guest@example.com')
+    db.state.bookings.push({ ...db.state.bookings[0]!, reference: 'HB-2001', owner: 'guest@example.com', checkIn: todayIso(), checkOut: addDays(todayIso(), 1) })
+    db.state.bookings.push({ ...db.state.bookings[0]!, reference: 'HB-2002', owner: 'guest@example.com', checkIn: addDays(todayIso(), 3), checkOut: addDays(todayIso(), 4) })
+    const { user } = renderApp('/my-bookings')
+    const card = (await screen.findByRole('heading', { name: /HB-2002/ })).closest('article')!
+    db.state.bookings.find((booking) => booking.reference === 'HB-2002')!.checkIn = todayIso()
+    await user.click(within(card).getByRole('button', { name: 'Cancel booking' }))
+    await user.click(await screen.findByRole('button', { name: 'Yes, cancel booking' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('can no longer be cancelled online')
   })
 
   it('shows a field message for invalid dates', async () => {
@@ -77,20 +102,20 @@ describe('guest booking journey', () => {
 describe('staff area', () => {
   it('sends signed-out visitors to staff sign-in, then shows arrivals', async () => {
     const { user } = renderApp(`/staff/arrivals?date=${checkIn}`)
-    await user.click(await screen.findByRole('button', { name: /continue as demo staff/i }))
+    await signIn(user, 'staff@example.com', 'staff-password')
     expect(await screen.findByRole('cell', { name: 'Alex Rivera' })).toBeInTheDocument()
     expect(screen.getByRole('cell', { name: 'Sam Chen' })).toBeInTheDocument()
   })
 
   it('does not show staff screens to a guest', async () => {
-    db.state.session = { name: 'Demo guest', role: 'guest' }
+    db.state.session = sessionFor('guest@example.com')
     renderApp('/staff/rates')
     expect(await screen.findByText('You do not have access to this page')).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Nightly rates' })).not.toBeInTheDocument()
   })
 
   it('saves rates and validates them', async () => {
-    db.state.session = { name: 'Demo staff', role: 'staff' }
+    db.state.session = sessionFor('staff@example.com')
     const { user } = renderApp('/staff/rates')
     const standard = await screen.findByRole('spinbutton', { name: /standard/i })
     await user.clear(standard)

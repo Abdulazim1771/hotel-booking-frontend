@@ -3,7 +3,6 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import { findRoom } from '../../content/rooms'
 import { hotel } from '../../content/hotel'
 import { isApiError } from '../../shared/api/errors'
-import type { BookingConflict } from '../../shared/api/proposed'
 import { formatDate } from '../../shared/lib/dates'
 import { formatMoney, guestsLabel, nightsLabel } from '../../shared/lib/format'
 import { Button } from '../../shared/ui/button'
@@ -80,7 +79,7 @@ export function BookingReview() {
         onSuccess: (booking) => navigate(`/book/confirmation/${encodeURIComponent(booking.reference)}`),
         onError: (error) => {
           if (!isApiError(error) || error.kind !== 'conflict') return
-          const conflict = error.problem as unknown as BookingConflict | undefined
+          const conflict = error.conflict
           if (conflict?.code === 'price_changed' && typeof conflict.total === 'number') {
             setPriceChange({ from: total, to: conflict.total })
             createBooking.reset()

@@ -1,26 +1,31 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { apiFetch } from '../../shared/api/client'
-import type { Booking } from '../../shared/api/proposed'
+import { api, unwrap } from '../../shared/api/client'
+import type { components } from '../../shared/api/schema'
 
-/** PROPOSED endpoints: GET /api/bookings, GET /api/bookings/{reference}, POST /api/bookings/{reference}/cancel. */
+export type Booking = components['schemas']['Booking']
+
 export const bookingsKey = ['bookings'] as const
 
 export function useMyBookings() {
-  return useQuery({ queryKey: bookingsKey, queryFn: () => apiFetch<Booking[]>('/api/bookings') })
+  return useQuery({
+    queryKey: bookingsKey,
+    queryFn: async ({ signal }) => unwrap(await api.GET('/api/bookings', { signal })),
+  })
 }
 
 export function useBooking(reference: string) {
   return useQuery({
     queryKey: [...bookingsKey, reference],
-    queryFn: () => apiFetch<Booking>(`/api/bookings/${encodeURIComponent(reference)}`),
+    queryFn: async ({ signal }) =>
+      unwrap(await api.GET('/api/bookings/{reference}', { params: { path: { reference } }, signal })),
   })
 }
 
 export function useCancelBooking() {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: (reference: string) =>
-      apiFetch<Booking>(`/api/bookings/${encodeURIComponent(reference)}/cancel`, { method: 'POST' }),
+    mutationFn: async (reference: string) =>
+      unwrap(await api.POST('/api/bookings/{reference}/cancel', { params: { path: { reference } } })),
     onSuccess: (booking) => {
       client.setQueryData<Booking[]>(bookingsKey, (list) =>
         list?.map((item) => (item.reference === booking.reference ? booking : item)))

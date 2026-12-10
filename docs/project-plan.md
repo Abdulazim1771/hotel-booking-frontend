@@ -27,7 +27,7 @@ These are research references, not branding, content, or image assets to copy. U
 | Frontend | Design guide and interactive HTML prototype exist; `src/` is reserved for React |
 | Existing prototype | Demo data, temporary bookings, demo sign-in, arrivals, and rate editing; resets on reload |
 | Reservations backend | .NET 10, PostgreSQL availability search, health endpoint, and generated OpenAPI are implemented |
-| Booking, authentication, and staff APIs | Controller placeholders return HTTP 501; implementation is planned |
+| Booking, authentication, and staff APIs | Implemented: email and password sign-in, pay-at-hotel booking and cancellation, staff arrivals and rates. The React app uses them through generated types |
 | Notifications and Payments | Milestone notes exist; workers and payment simulation are planned |
 
 The existing prototype represents the earlier smaller scope and palette. It is a flow reference until the luxury design phase replaces it.
@@ -106,4 +106,4 @@ Phases 1–7 deliver the initial hotel website, pay-at-hotel booking, and staff 
 
 ## Progress
 
-Research and the shared planning update are complete. Delivery phase 1 is next. Existing backend availability is implemented; its extension to the larger hotel model remains planned. No React application, booking use cases, or new room-management APIs were implemented by this update.
+Research and the shared planning update are complete. The React app is in `src/`. The initial guest and staff contracts are implemented end to end: availability, sign-in, one-room pay-at-hotel booking with idempotent retries, cancellation until check-in day, staff arrivals, and rate edits. Their contracts live in the backend's API behavior guide. Phase 4 acceptance (no overselling under 50 concurrent attempts, retries without duplicates, unauthorized access rejected) is covered by backend tests against PostgreSQL. Still planned: the larger hotel model (floors, physical rooms, assignment, blocks), guest registration, notifications, and payments.
