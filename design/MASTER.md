@@ -4,7 +4,7 @@ Design the website and booking system for one large five-star hotel; its brand n
 
 The new direction takes visual inspiration from Rosewood Hong Kong and booking clarity from Jing An Shangri-La. Use original branding and owned, licensed, or generated photographs. Large hotel and skyline images, warm neutral surfaces, elegant headings, and restrained dark-green actions should communicate luxury.
 
-The current HTML prototype retains the earlier midnight/white/lime palette and smaller feature set. It is a demo flow reference; the following direction applies to the forthcoming React implementation. This planning change does not update the prototype.
+The HTML prototype in `design/prototype/` uses this palette and button style. It keeps the earlier, smaller feature set and is a demo flow reference; the full screen set (homepage sections, room detail, booking states, staff floors, assignment and blocks) is defined below and in the design mockups.
 
 ## Brand and component tokens
 
@@ -13,11 +13,12 @@ The current HTML prototype retains the earlier midnight/white/lime palette and s
 | Warm ivory | `#FAF9F4` | Main editorial background |
 | White | `#FFFFFF` | Booking forms, room cards, and staff surfaces |
 | Charcoal | `#1C2320` | Body text and headings |
-| Deep green | `#073D31` | Primary actions and selected navigation |
+| Deep green | `#073D31` | Selected navigation, Confirmed badges, focus ring, and accent rules |
+| Lime | `#C8F745` | Primary buttons only, always with charcoal text (12.9:1) |
 | Muted stone | `#D8D5CC` | Dividers and decorative boundaries |
 
 - These tokens are the proposed implementation starting point. Verify text, controls, error states, and focus contrast during the React design phase; muted stone is decorative and must not be the sole input boundary where contrast is insufficient.
-- Use white text on deep-green actions. Pair status colors with written states such as **Confirmed**, **Cancelled**, or **Sold out**. Use a visible focus ring and labeled fields throughout.
+- Primary buttons are lime with charcoal text, 8px corners, and a ↗ arrow on guest pages; secondary buttons are transparent with a charcoal outline. Use deep green only as an accent on light surfaces: never place dark text, dark panels, or a dark photo overlay on it. Pair status colors with written states such as **Confirmed**, **Cancelled**, or **Sold out**. Use a visible focus ring and labeled fields throughout.
 - Use Georgia for editorial headings and Segoe UI or a system sans serif for navigation, prices, and forms. Prefer generous spacing and restrained corners. Use consistent component spacing rather than making the booking form resemble an editorial image.
 - On desktop, use a wide hotel photograph with a readable introduction and a prominent horizontal booking bar. On narrow screens, stack the fields and room cards, retain a clear booking action, and keep navigation usable. If video is introduced, provide a still-image fallback and respect reduced-motion preferences.
 
