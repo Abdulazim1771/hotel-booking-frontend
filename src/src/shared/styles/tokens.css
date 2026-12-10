@@ -1,0 +1,39 @@
+/*
+ * Brand tokens from design/MASTER.md. The three main colours (ivory, charcoal,
+ * deep green) are fixed: do not change them. Lime is for primary buttons only,
+ * always with charcoal text. Stone is decorative (dividers, card edges).
+ */
+@theme {
+  --color-ivory: #faf9f4;
+  --color-white: #ffffff;
+  --color-charcoal: #1c2320;
+  --color-green: #073d31;
+  --color-lime: #c8f745;
+  --color-stone: #d8d5cc;
+
+  /* shadcn/ui semantic roles */
+  --color-background: var(--color-ivory);
+  --color-foreground: var(--color-charcoal);
+  --color-card: var(--color-white);
+  --color-card-foreground: var(--color-charcoal);
+  --color-primary: var(--color-lime);
+  --color-primary-foreground: var(--color-charcoal);
+  --color-accent: var(--color-green);
+  --color-accent-foreground: var(--color-white);
+  --color-muted-foreground: color-mix(in srgb, var(--color-charcoal) 72%, var(--color-white));
+  --color-wash: color-mix(in srgb, var(--color-green) 6%, var(--color-white));
+  --color-border: var(--color-stone);
+  --color-input: color-mix(in srgb, var(--color-charcoal) 45%, var(--color-white));
+  --color-ring: var(--color-green);
+
+  --font-display: Georgia, "Times New Roman", serif;
+  --font-sans: "Segoe UI", system-ui, Arial, sans-serif;
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+
+  --shadow-bar: 0 12px 30px color-mix(in srgb, var(--color-charcoal) 12%, transparent);
+  --shadow-dialog: 0 15px 70px color-mix(in srgb, var(--color-charcoal) 32%, transparent);
+}
