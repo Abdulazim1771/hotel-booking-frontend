@@ -1,31 +1,36 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { apiFetch } from '../../shared/api/client'
-import type { Arrival, RoomRate } from '../../shared/api/proposed'
+import { api, unwrap } from '../../shared/api/client'
+import type { components } from '../../shared/api/schema'
 import type { IsoDate } from '../../shared/lib/dates'
 
-/** PROPOSED endpoints: GET /api/staff/arrivals?date=, GET /api/staff/rates, PUT /api/staff/rates/{roomTypeId}. */
+export type Arrival = components['schemas']['Arrival']
+export type RoomRate = components['schemas']['RoomRate']
+
 export function useArrivals(date: IsoDate) {
   return useQuery({
     queryKey: ['staff', 'arrivals', date],
-    queryFn: () => apiFetch<Arrival[]>(`/api/staff/arrivals?${new URLSearchParams({ date })}`),
+    queryFn: async ({ signal }) => unwrap(await api.GET('/api/staff/arrivals', { params: { query: { date } }, signal })),
   })
 }
 
 export function useRates() {
-  return useQuery({ queryKey: ['staff', 'rates'], queryFn: () => apiFetch<RoomRate[]>('/api/staff/rates') })
+  return useQuery({
+    queryKey: ['staff', 'rates'],
+    queryFn: async ({ signal }) => unwrap(await api.GET('/api/staff/rates', { signal })),
+  })
 }
 
 export function useSaveRates() {
   const client = useQueryClient()
   return useMutation({
     mutationFn: (rates: { roomTypeId: string; nightlyRate: number }[]) =>
-      Promise.all(rates.map((rate) =>
-        apiFetch<RoomRate>(`/api/staff/rates/${encodeURIComponent(rate.roomTypeId)}`, {
-          method: 'PUT',
-          body: { nightlyRate: rate.nightlyRate },
-        }))),
-    onSuccess: (saved) => {
-      client.setQueryData(['staff', 'rates'], saved)
+      Promise.all(rates.map(async ({ roomTypeId, nightlyRate }) =>
+        unwrap(await api.PUT('/api/staff/rates/{roomTypeId}', {
+          params: { path: { roomTypeId } },
+          body: { nightlyRate },
+        })))),
+    onSuccess: () => {
+      client.invalidateQueries({ queryKey: ['staff', 'rates'] })
       client.invalidateQueries({ queryKey: ['availability'] })
     },
   })

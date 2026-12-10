@@ -10,7 +10,7 @@ In `src/`, `npm test` runs unit and whole-app flow tests against the mock API: s
 
 ## Test the integrated application
 
-Extend the browser tests as the Reservations endpoints arrive. Use a seeded backend and separate guest and staff sessions. Cover a complete booking and cancellation first, then price and availability conflicts during checkout and staff access.
+`E2E_LIVE=1 npm run e2e` runs `src/e2e/live.spec.ts` against a running backend with its development seed: guest sign-in, a complete booking and cancellation, a rejected password, staff arrivals, and a guest blocked from the staff area. Extend it next with price and availability conflicts during checkout.
 
 Follow the [shared delivery phases](project-plan.md#delivery-phases). Check public navigation, catalogue and room details, mobile booking, keyboard focus, labeled forms, and readable contrast. Verify preservation of dates and selections across sign-in and failed requests. Room-count, child pricing, packages, and online payments must not appear as usable features before their backend rules are implemented.
 

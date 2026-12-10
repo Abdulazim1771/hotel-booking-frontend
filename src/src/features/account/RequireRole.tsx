@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router'
-import type { Role } from '../../shared/api/proposed'
+import { useSession, type Role } from './session'
 import { EmptyState } from '../../shared/ui/empty-state'
 import { LoadingText } from '../../shared/ui/spinner'
-import { useSession } from './session'
 
 /**
  * Sends signed-out visitors to sign-in and brings them back to the same URL,
