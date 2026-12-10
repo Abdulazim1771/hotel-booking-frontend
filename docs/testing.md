@@ -4,9 +4,13 @@
 
 Open [the browser prototype](../design/prototype/preview.html) and search for a room, confirm a demo stay, and cancel it in **My bookings**. In **Staff view**, check arrivals and edit a nightly rate. Reload to reset the demo data. This prototype reflects the earlier design; it does not verify the new large-hotel scope or the planned React application.
 
+## Test the React app
+
+In `src/`, `npm test` runs unit and whole-app flow tests against the mock API: search, sign-in with the selection kept, booking, price change and sold-out conflicts, cancellation, and staff access. `npm run e2e` runs the Playwright journeys and axe accessibility checks on desktop and phone viewports; see [tests/e2e](../tests/e2e/README.md).
+
 ## Test the integrated application
 
-Add browser tests under [tests/e2e](../tests/e2e/README.md) as React and the Reservations endpoints arrive. Use a seeded backend and separate guest and staff sessions. Cover a complete booking and cancellation first, then price and availability conflicts during checkout and staff access.
+Extend the browser tests as the Reservations endpoints arrive. Use a seeded backend and separate guest and staff sessions. Cover a complete booking and cancellation first, then price and availability conflicts during checkout and staff access.
 
 Follow the [shared delivery phases](project-plan.md#delivery-phases). Check public navigation, catalogue and room details, mobile booking, keyboard focus, labeled forms, and readable contrast. Verify preservation of dates and selections across sign-in and failed requests. Room-count, child pricing, packages, and online payments must not appear as usable features before their backend rules are implemented.
 
