@@ -1,0 +1,36 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --gutter: clamp(20px, 5vw, 80px);
+  }
+  html {
+    font-family: var(--font-sans);
+    color: var(--color-foreground);
+    background: var(--color-background);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  body { min-width: 320px; }
+  img { display: block; width: 100%; }
+  button:not(:disabled) { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--color-ring); outline-offset: 4px; }
+  h1[tabindex]:focus, h2[tabindex]:focus, main[tabindex]:focus { outline: none; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
+  }
+}
+
+@utility page-width {
+  width: min(1240px, calc(100% - var(--gutter) * 2));
+  margin-inline: auto;
+}
+
+@utility display-heading {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.052em;
+  line-height: 1.03;
+}
