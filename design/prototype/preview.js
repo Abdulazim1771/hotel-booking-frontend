@@ -82,7 +82,7 @@ function renderRooms() {
 
   get('availability-summary').textContent = searched
     ? `${availableCount} available · ${formatDate(stay.checkIn)} to ${formatDate(stay.checkOut)} · ${partyLabel(stay.guests)}`
-    : 'Three ways to stay. Pay at the hotel.';
+    : 'Three room categories. One room per reservation, pay at the hotel.';
 
   get('room-grid').innerHTML = matching.map((room) => {
     const available = roomIsAvailable(room);
