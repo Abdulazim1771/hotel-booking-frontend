@@ -1,0 +1,68 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "Reservations.Api | v1",
+    "version": "1.0.0",
+    "description": "Hand-written snapshot of the implemented Reservations endpoints (backend commit d2c7ade). Replace it with `npm run api:snapshot` while the backend runs in Development."
+  },
+  "paths": {
+    "/api/availability": {
+      "get": {
+        "tags": ["Availability"],
+        "parameters": [
+          { "name": "checkIn", "in": "query", "required": true, "schema": { "type": "string", "format": "date" } },
+          { "name": "checkOut", "in": "query", "required": true, "schema": { "type": "string", "format": "date" } },
+          { "name": "guests", "in": "query", "required": true, "schema": { "type": "integer", "format": "int32" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AvailabilityResponse" } } }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/HttpValidationProblemDetails" } } }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AvailabilityResponse": {
+        "required": ["checkIn", "checkOut", "guests", "nights", "currency", "rooms"],
+        "type": "object",
+        "properties": {
+          "checkIn": { "type": "string", "format": "date" },
+          "checkOut": { "type": "string", "format": "date" },
+          "guests": { "type": "integer", "format": "int32" },
+          "nights": { "type": "integer", "format": "int32" },
+          "currency": { "type": "string" },
+          "rooms": { "type": "array", "items": { "$ref": "#/components/schemas/RoomAvailability" } }
+        }
+      },
+      "RoomAvailability": {
+        "required": ["roomTypeId", "name", "maxGuests", "isAvailable", "total"],
+        "type": "object",
+        "properties": {
+          "roomTypeId": { "type": "string" },
+          "name": { "type": "string" },
+          "maxGuests": { "type": "integer", "format": "int32" },
+          "isAvailable": { "type": "boolean" },
+          "total": { "type": "number", "format": "double" }
+        }
+      },
+      "HttpValidationProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": { "type": ["null", "string"] },
+          "title": { "type": ["null", "string"] },
+          "status": { "type": ["null", "integer"], "format": "int32" },
+          "detail": { "type": ["null", "string"] },
+          "instance": { "type": ["null", "string"] },
+          "errors": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "string" } } }
+        }
+      }
+    }
+  }
+}
