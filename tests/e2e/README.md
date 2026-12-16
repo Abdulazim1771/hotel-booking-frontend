@@ -10,4 +10,6 @@ npm run e2e
 
 Set `PLAYWRIGHT_CHROMIUM_PATH` to use an already-installed Chromium instead.
 
-Each spec covers a full journey, a permission rule, or an accessibility check with axe. When the backend's booking and staff endpoints are live, add a project that runs the same specs against a seeded backend with `VITE_API_MOCKS=off`.
+Each spec covers a full journey, a permission rule, or an accessibility check with axe.
+
+`live.spec.ts` runs against the real Reservations API instead. Start the backend with its seeded database, then run `E2E_LIVE=1 npm run e2e`. It signs in with the development accounts and books and cancels a stay, so it leaves cancelled bookings behind.

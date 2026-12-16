@@ -8,7 +8,7 @@ import type { MockMode } from './mocks/handlers'
 import './shared/styles/index.css'
 
 async function enableMocks() {
-  const mode = (import.meta.env.VITE_API_MOCKS ?? (import.meta.env.DEV ? 'partial' : 'off')) as MockMode
+  const mode = (import.meta.env.VITE_API_MOCKS === 'all' ? 'all' : 'off') satisfies MockMode
   if (mode === 'off') return
   const { startMocks } = await import('./mocks/browser')
   await startMocks(mode)

@@ -1,9 +1,10 @@
 /**
- * In-memory demo data for the mock API, ported from design/prototype/preview.js.
+ * In-memory demo data for the mock API, matching the backend's development fixtures.
  * Kept in sessionStorage in the browser so a reload keeps the demo state for the tab.
  */
+import type { Booking } from '../features/account/bookings'
+import type { Role, Session } from '../features/account/session'
 import { addDays, nightsBetween, todayIso, type IsoDate } from '../shared/lib/dates'
-import type { Booking, Role, Session } from '../shared/api/proposed'
 
 export interface MockRoomType {
   roomTypeId: string
@@ -14,9 +15,29 @@ export interface MockRoomType {
   nightlyRate: number
 }
 
+export interface MockUser {
+  email: string
+  password: string
+  name: string
+  role: Role
+}
+
 export interface MockBooking extends Booking {
   guestName: string
-  owner: Role | 'other'
+  /** Email of the guest who owns the booking. */
+  owner: string
+}
+
+/** Same accounts and sample passwords as the backend's development seed. */
+export const mockUsers: MockUser[] = [
+  { email: 'guest@example.com', password: 'guest-password', name: 'Alex Guest', role: 'guest' },
+  { email: 'sam@example.com', password: 'guest-password', name: 'Sam Chen', role: 'guest' },
+  { email: 'staff@example.com', password: 'staff-password', name: 'Riley Staff', role: 'staff' },
+]
+
+export const sessionFor = (email: string): Session => {
+  const user = mockUsers.find((item) => item.email === email)!
+  return { name: user.name, email: user.email, role: user.role }
 }
 
 export interface MockState {
@@ -37,7 +58,7 @@ export function seedState(today: IsoDate = todayIso()): MockState {
   ]
   const checkIn = addDays(today, 7)
   const checkOut = addDays(today, 9)
-  const seed = (reference: string, roomType: MockRoomType, guestName: string): MockBooking => ({
+  const seed = (reference: string, roomType: MockRoomType, guestName: string, owner: string): MockBooking => ({
     reference,
     roomTypeId: roomType.roomTypeId,
     roomName: roomType.name,
@@ -49,12 +70,15 @@ export function seedState(today: IsoDate = todayIso()): MockState {
     currency: 'USD',
     status: 'Confirmed',
     guestName,
-    owner: 'other',
+    owner,
   })
   return {
     currency: 'USD',
     roomTypes,
-    bookings: [seed('HB-1001', roomTypes[0]!, 'Alex Rivera'), seed('HB-1002', roomTypes[1]!, 'Sam Chen')],
+    bookings: [
+      seed('HB-1001', roomTypes[0]!, 'Alex Rivera', 'alex.rivera@example.com'),
+      seed('HB-1002', roomTypes[1]!, 'Sam Chen', 'sam@example.com'),
+    ],
     session: null,
     nextReference: 1003,
   }

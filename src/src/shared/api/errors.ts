@@ -9,6 +9,16 @@ export interface ProblemDetails {
   [key: string]: unknown
 }
 
+/** 409 codes from the Reservations API guide. */
+export type ConflictCode = 'sold_out' | 'price_changed' | 'idempotency_key_reused' | 'cancellation_closed'
+
+/** 409 problem details for booking writes: `total` and `currency` come with `price_changed`. */
+export interface BookingConflict extends ProblemDetails {
+  code: ConflictCode
+  total?: number
+  currency?: string
+}
+
 export type ApiErrorKind = 'validation' | 'unauthorized' | 'forbidden' | 'conflict' | 'not-implemented' | 'network' | 'server'
 
 export class ApiError extends Error {
@@ -22,6 +32,11 @@ export class ApiError extends Error {
     this.status = status
     this.problem = problem
     this.kind = kindFor(status)
+  }
+
+  /** The 409 problem details, when this is a conflict. */
+  get conflict(): BookingConflict | undefined {
+    return this.kind === 'conflict' && typeof this.problem?.code === 'string' ? (this.problem as BookingConflict) : undefined
   }
 
   /** First message for a field, matching the backend's camelCase or PascalCase key. */

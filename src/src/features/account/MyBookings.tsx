@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import type { Booking } from '../../shared/api/proposed'
+import type { Booking } from './bookings'
+import { isApiError } from '../../shared/api/errors'
 import { formatDate, todayIso } from '../../shared/lib/dates'
 import { formatMoney, guestsLabel } from '../../shared/lib/format'
 import { Button } from '../../shared/ui/button'
@@ -68,7 +69,13 @@ function CancelDialog({ booking, onClose }: { booking: Booking; onClose: () => v
         </Button>
         <Button onClick={onClose}>Keep booking</Button>
       </div>
-      {cancel.isError && <FieldError role="alert" className="mt-3">The booking could not be cancelled. Please try again.</FieldError>}
+      {cancel.isError && (
+        <FieldError role="alert" className="mt-3">
+          {isApiError(cancel.error) && cancel.error.conflict?.code === 'cancellation_closed'
+            ? 'This booking can no longer be cancelled online. Please contact the hotel.'
+            : 'The booking could not be cancelled. Please try again.'}
+        </FieldError>
+      )}
     </Dialog>
   )
 }

@@ -1,5 +1,11 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
+
+async function signIn(page: Page, email: string, password: string) {
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Password').fill(password)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+}
 
 test('guest books a room and cancels it', async ({ page }) => {
   await page.goto('/')
@@ -8,7 +14,7 @@ test('guest books a room and cancels it', async ({ page }) => {
 
   await page.getByRole('link', { name: /Select room.*Deluxe/ }).click()
   await expect(page.getByText(/your room and dates are saved/i)).toBeVisible()
-  await page.getByRole('button', { name: /continue as demo guest/i }).click()
+  await signIn(page, 'guest@example.com', 'guest-password')
 
   await expect(page.getByRole('heading', { level: 1, name: 'Deluxe' })).toBeVisible()
   await page.getByRole('button', { name: /confirm booking/i }).click()
@@ -22,7 +28,7 @@ test('guest books a room and cancels it', async ({ page }) => {
 
 test('a guest cannot open the staff area', async ({ page }) => {
   await page.goto('/sign-in?as=guest&next=/staff/rates')
-  await page.getByRole('button', { name: /continue as demo guest/i }).click()
+  await signIn(page, 'guest@example.com', 'guest-password')
   await expect(page.getByText('You do not have access to this page')).toBeVisible()
 })
 

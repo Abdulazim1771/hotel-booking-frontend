@@ -1,21 +1,22 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { apiFetch } from '../../shared/api/client'
-import type { Booking, CreateBookingRequest } from '../../shared/api/proposed'
+import { api, unwrap } from '../../shared/api/client'
+import type { components } from '../../shared/api/schema'
 import { bookingsKey } from '../account/bookings'
 
+export type CreateBookingRequest = components['schemas']['ConfirmBookingRequest']
+
 /**
- * PROPOSED endpoint: POST /api/bookings with an Idempotency-Key header.
+ * POST /api/bookings with an Idempotency-Key header.
  * The same key is sent for retries of one attempt; a changed attempt gets a new key.
  */
 export function useCreateBooking() {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: ({ request, idempotencyKey }: { request: CreateBookingRequest; idempotencyKey: string }) =>
-      apiFetch<Booking>('/api/bookings', {
-        method: 'POST',
+    mutationFn: async ({ request, idempotencyKey }: { request: CreateBookingRequest; idempotencyKey: string }) =>
+      unwrap(await api.POST('/api/bookings', {
         body: request,
-        headers: { 'Idempotency-Key': idempotencyKey },
-      }),
+        params: { header: { 'Idempotency-Key': idempotencyKey } },
+      })),
     onSuccess: (booking) => {
       client.setQueryData([...bookingsKey, booking.reference], booking)
       client.invalidateQueries({ queryKey: bookingsKey })

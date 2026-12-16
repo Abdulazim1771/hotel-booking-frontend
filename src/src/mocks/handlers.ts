@@ -1,12 +1,18 @@
 import { http, HttpResponse, type HttpHandler } from 'msw'
-import type { BookingConflict, CreateBookingRequest, Role, Session } from '../shared/api/proposed'
+import type { Role, Session, SignInRequest } from '../features/account/session'
+import type { CreateBookingRequest } from '../features/booking/api'
+import type { BookingConflict } from '../shared/api/errors'
 import { isIsoDate, nightsBetween, todayIso } from '../shared/lib/dates'
-import { db, hasCapacity, type MockBooking } from './db'
+import { db, hasCapacity, mockUsers, sessionFor, type MockBooking } from './db'
 
-export type MockMode = 'off' | 'partial' | 'all'
+/** off: use the Reservations API. all: serve every /api route from this mock, with no backend. */
+export type MockMode = 'off' | 'all'
 
 const problem = (status: number, title: string, extra: Record<string, unknown> = {}) =>
   HttpResponse.json({ status, title, ...extra }, { status, headers: { 'Content-Type': 'application/problem+json' } })
+
+const conflict = (body: BookingConflict) =>
+  HttpResponse.json({ status: 409, ...body }, { status: 409, headers: { 'Content-Type': 'application/problem+json' } })
 
 const validation = (errors: Record<string, string[]>) =>
   problem(400, 'One or more validation errors occurred.', { errors })
@@ -23,8 +29,8 @@ const publicBooking = ({ guestName: _guestName, owner: _owner, ...booking }: Moc
 /** Remembers idempotency keys so a retried booking returns the first result. */
 const idempotency = new Map<string, MockBooking>()
 
-/** Mock of GET /api/availability with the backend's response shape. Used in `all` mode and in tests. */
-export const availabilityHandler = http.get('*/api/availability', ({ request }) => {
+/** Mock of the Reservations API, following its API guide. Used in `all` mode and in tests. */
+const availabilityHandler = http.get('*/api/availability', ({ request }) => {
   const url = new URL(request.url)
   const checkIn = url.searchParams.get('checkIn') ?? ''
   const checkOut = url.searchParams.get('checkOut') ?? ''
@@ -48,18 +54,20 @@ export const availabilityHandler = http.get('*/api/availability', ({ request }) 
   return HttpResponse.json({ checkIn, checkOut, guests, nights, currency: db.state.currency, rooms })
 })
 
-export function createHandlers({ mockAvailability, checkPrices }: { mockAvailability: boolean; checkPrices: boolean }): HttpHandler[] {
-  const handlers: HttpHandler[] = [
+export function createHandlers(): HttpHandler[] {
+  return [
+    availabilityHandler,
+
     http.get('*/api/auth/session', () => {
       const session = db.state.session
       return session ? HttpResponse.json(session) : problem(401, 'Not signed in.')
     }),
 
     http.post('*/api/auth/sign-in', async ({ request }) => {
-      const { role } = (await request.json()) as { role?: Role }
-      const session: Session = role === 'staff'
-        ? { name: 'Demo staff', role: 'staff' }
-        : { name: 'Demo guest', role: 'guest' }
+      const { email, password } = (await request.json()) as SignInRequest
+      const user = mockUsers.find((item) => item.email === email?.trim().toLowerCase() && item.password === password)
+      if (!user) return problem(401, 'The email or password is incorrect.')
+      const session = sessionFor(user.email)
       db.state.session = session
       db.save()
       return HttpResponse.json(session)
@@ -74,13 +82,13 @@ export function createHandlers({ mockAvailability, checkPrices }: { mockAvailabi
     http.get('*/api/bookings', () => {
       const session = requireSession('guest')
       if (session instanceof Response) return session
-      return HttpResponse.json(db.state.bookings.filter((booking) => booking.owner === 'guest').map(publicBooking))
+      return HttpResponse.json(db.state.bookings.filter((booking) => booking.owner === session.email).map(publicBooking))
     }),
 
     http.get('*/api/bookings/:reference', ({ params }) => {
       const session = requireSession('guest')
       if (session instanceof Response) return session
-      const booking = db.state.bookings.find((item) => item.reference === params.reference && item.owner === 'guest')
+      const booking = db.state.bookings.find((item) => item.reference === params.reference && item.owner === session.email)
       return booking ? HttpResponse.json(publicBooking(booking)) : problem(404, 'Booking not found.')
     }),
 
@@ -102,13 +110,11 @@ export function createHandlers({ mockAvailability, checkPrices }: { mockAvailabi
 
       const nights = nightsBetween(body.checkIn, body.checkOut)
       if (!hasCapacity(roomType, body.checkIn, body.checkOut)) {
-        const conflict: BookingConflict = { code: 'sold_out', title: `${roomType.name} is sold out for these dates.` }
-        return HttpResponse.json({ status: 409, ...conflict }, { status: 409 })
+          return conflict({ code: 'sold_out', title: `${roomType.name} is sold out for these dates.` })
       }
-      const total = checkPrices ? roomType.nightlyRate * nights : body.expectedTotal
-      if (checkPrices && total !== body.expectedTotal) {
-        const conflict: BookingConflict = { code: 'price_changed', title: 'The price has changed.', total, currency: db.state.currency }
-        return HttpResponse.json({ status: 409, ...conflict }, { status: 409 })
+      const total = roomType.nightlyRate * nights
+      if (total !== body.expectedTotal) {
+        return conflict({ code: 'price_changed', title: 'The price has changed.', total, currency: db.state.currency })
       }
 
       const booking: MockBooking = {
@@ -123,7 +129,7 @@ export function createHandlers({ mockAvailability, checkPrices }: { mockAvailabi
         currency: db.state.currency,
         status: 'Confirmed',
         guestName: session.name,
-        owner: 'guest',
+        owner: session.email,
       }
       db.state.nextReference += 1
       db.state.bookings.push(booking)
@@ -135,9 +141,12 @@ export function createHandlers({ mockAvailability, checkPrices }: { mockAvailabi
     http.post('*/api/bookings/:reference/cancel', ({ params }) => {
       const session = requireSession('guest')
       if (session instanceof Response) return session
-      const booking = db.state.bookings.find((item) => item.reference === params.reference && item.owner === 'guest')
+      const booking = db.state.bookings.find((item) => item.reference === params.reference && item.owner === session.email)
       if (!booking) return problem(404, 'Booking not found.')
-      if (booking.checkIn <= todayIso()) return problem(409, 'Bookings can be cancelled until the day before check-in.')
+      if (booking.status === 'Cancelled') return HttpResponse.json(publicBooking(booking))
+      if (booking.checkIn <= todayIso()) {
+        return conflict({ code: 'cancellation_closed', title: 'Bookings can be cancelled until the day before check-in.' })
+      }
       booking.status = 'Cancelled'
       db.save()
       return HttpResponse.json(publicBooking(booking))
@@ -175,13 +184,14 @@ export function createHandlers({ mockAvailability, checkPrices }: { mockAvailabi
       const roomType = db.state.roomTypes.find((room) => room.roomTypeId === params.roomTypeId)
       if (!roomType) return problem(404, 'Room type not found.')
       const { nightlyRate } = (await request.json()) as { nightlyRate: number }
-      if (!Number.isInteger(nightlyRate) || nightlyRate < 1) return validation({ nightlyRate: ['Enter a whole amount above 0.'] })
+      if (!(nightlyRate > 0) || Math.round(nightlyRate * 100) !== nightlyRate * 100) {
+        return validation({ nightlyRate: ['Enter an amount above 0 with at most two decimal places.'] })
+      }
       roomType.nightlyRate = nightlyRate
       db.save()
       return HttpResponse.json({ roomTypeId: roomType.roomTypeId, name: roomType.name, nightlyRate, currency: db.state.currency })
     }),
   ]
-  return mockAvailability ? [availabilityHandler, ...handlers] : handlers
 }
 
 export function resetMockIdempotency() {

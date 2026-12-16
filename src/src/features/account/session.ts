@@ -1,17 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { apiFetch } from '../../shared/api/client'
+import { api, unwrap } from '../../shared/api/client'
 import { isApiError } from '../../shared/api/errors'
-import type { Role, Session } from '../../shared/api/proposed'
+import type { components } from '../../shared/api/schema'
+
+export type Role = 'guest' | 'staff'
+export type Session = components['schemas']['SessionResponse']
+export type SignInRequest = components['schemas']['SignInRequest']
 
 export const sessionKey = ['session'] as const
 
-/** Current session, or null when signed out. PROPOSED endpoint: GET /api/auth/session. */
+/** Current session, or null when signed out. GET /api/auth/session answers 401 when signed out. */
 export function useSession() {
   return useQuery({
     queryKey: sessionKey,
-    queryFn: async (): Promise<Session | null> => {
+    queryFn: async ({ signal }): Promise<Session | null> => {
       try {
-        return await apiFetch<Session>('/api/auth/session')
+        return unwrap(await api.GET('/api/auth/session', { signal }))
       } catch (error) {
         if (isApiError(error) && error.kind === 'unauthorized') return null
         throw error
@@ -22,19 +26,25 @@ export function useSession() {
   })
 }
 
-/** Demo sign-in. PROPOSED endpoint: POST /api/auth/sign-in. Real sign-in waits for backend phase 4. */
+/** Email and password sign-in. The backend sets an HttpOnly session cookie. */
 export function useSignIn() {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: (role: Role) => apiFetch<Session>('/api/auth/sign-in', { method: 'POST', body: { role } }),
-    onSuccess: (session) => client.setQueryData(sessionKey, session),
+    mutationFn: async (body: SignInRequest) => unwrap(await api.POST('/api/auth/sign-in', { body })),
+    onSuccess: (session) => {
+      client.removeQueries({ queryKey: ['bookings'] })
+      client.removeQueries({ queryKey: ['staff'] })
+      client.setQueryData(sessionKey, session)
+    },
   })
 }
 
 export function useSignOut() {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: () => apiFetch<void>('/api/auth/sign-out', { method: 'POST' }),
+    mutationFn: async () => {
+      unwrap(await api.POST('/api/auth/sign-out'))
+    },
     onSuccess: () => {
       client.setQueryData(sessionKey, null)
       client.removeQueries({ queryKey: ['bookings'] })
